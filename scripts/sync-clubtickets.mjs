@@ -2,10 +2,47 @@ import fs from 'fs';
 import path from 'path';
 
 const LOCALES = ['en', 'nl', 'de', 'es', 'fr'];
-const API_KEY = '80aac9f0b1a44b63060b083f3813271a';
+
+// De sleutel stond hier als letterlijke string in een publieke repo. Hij komt
+// nu uit de omgeving: lokaal uit `.env.local`, in de workflow uit het
+// GitHub-secret `CLUBTICKETS_API_KEY` (zie .github/workflows/price-snapshot.yml).
+//
+// Hard stoppen en niet doorgaan met een lege sleutel: de API antwoordt dan met
+// een foutpagina in plaats van data, en dit script schrijft zijn resultaat
+// over de feed in de repo heen. Een lege feed wegschrijven haalt elke venue-,
+// event- en artiestpagina van de site af.
+const API_KEY = process.env.CLUBTICKETS_API_KEY;
+if (!API_KEY) {
+  console.error('CLUBTICKETS_API_KEY ontbreekt.\n');
+  // Geen .env.local-tip: dit script draait op kale node en laadt geen dotenv,
+  // net als de andere scripts in deze map. Meegeven op de regel dus.
+  console.error('  Lokaal:   CLUBTICKETS_API_KEY=… npm run sync-clubtickets');
+  console.error('  Workflow: GitHub → Settings → Secrets and variables → Actions.\n');
+  process.exit(1);
+}
 const BASE_URL = `https://affiliates.clubtickets.com/api/affiliate/${API_KEY}/get`;
 
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * Haal elk `apiEndpoint`-veld weg, op elke diepte.
+ *
+ * ClubTickets levert per venue en per event een complete API-URL terug met
+ * onze affiliate-sleutel erin verwerkt. Die velden kwamen ongefilterd in de
+ * feed terecht en daarmee in de publieke repo. Recursief en niet op twee vaste
+ * plekken: het veld zit op venues, op events, op de venue ín een event, en de
+ * volgende uitbreiding van hun API zet hem ergens anders neer.
+ */
+function stripApiEndpoints(node) {
+  if (Array.isArray(node)) {
+    node.forEach(stripApiEndpoints);
+    return;
+  }
+  if (node && typeof node === 'object') {
+    delete node.apiEndpoint;
+    for (const value of Object.values(node)) stripApiEndpoints(value);
+  }
+}
 
 function deepCleanHtml(html) {
   if (!html) return '';
@@ -256,6 +293,14 @@ async function syncLocale(locale) {
       // vergelijken en gaat de synchronisatie gewoon door.
     }
   }
+
+  // `apiEndpoint` gaat eruit vóór het schrijven, en dat is geen opruiming maar
+  // de kern van de sleutelfix. Dat veld is een kant-en-klare API-URL mét onze
+  // affiliate-sleutel erin, en de feed staat in een publieke repo — dus de
+  // sleutel uit de code halen zonder dit te doen verplaatst hem alleen van
+  // drie bestanden naar tachtig regels data. Niets in de site leest het veld;
+  // het stond alleen in de typedeclaraties.
+  stripApiEndpoints(allData);
 
   fs.writeFileSync(OUTPUT_FILE, JSON.stringify(allData, null, 2));
   console.log(`[${locale}] Synchronization complete! Saved ${allData.venues.length} venues, ${allData.events.length} events, ${allData.dates.length} future dates, and ${allData.artists.length} artists to ${OUTPUT_FILE}`);

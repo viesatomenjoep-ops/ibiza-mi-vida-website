@@ -1,4 +1,4 @@
-import { BASE_URL, type CTEventDate } from './clubtickets'
+import { affiliateApiUrl, type CTEventDate } from './clubtickets'
 
 /**
  * De actuele stand van één event, rechtstreeks bij ClubTickets opgevraagd.
@@ -70,8 +70,17 @@ export async function getLiveEventDates(
   locale: string,
 ): Promise<LiveDate[] | null> {
   if (!venueId || !eventId) return null
+  // Zonder sleutel bestaat de live laag niet. Dat is dezelfde uitkomst als een
+  // storing bij de partner -- de pagina valt terug op de momentopname -- maar
+  // het is een ándere oorzaak, dus een eigen regel in het log. Zonder die
+  // regel ziet een ontbrekende env-variabele eruit als een trage partner.
+  const url = affiliateApiUrl(`/venue/${venueId}/event/${eventId}?locale=${locale}`)
+  if (!url) {
+    console.warn('[clubtickets-live] overgeslagen: CLUBTICKETS_API_KEY ontbreekt in deze omgeving.')
+    return null
+  }
   try {
-    const res = await fetch(`${BASE_URL}/venue/${venueId}/event/${eventId}?locale=${locale}`, {
+    const res = await fetch(url, {
       signal: AbortSignal.timeout(DEADLINE_MS),
       next: { revalidate: REVALIDATE_SECONDS },
     })
