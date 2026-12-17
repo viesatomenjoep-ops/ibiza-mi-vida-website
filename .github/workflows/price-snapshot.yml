@@ -64,7 +64,13 @@ jobs:
       # weegt betrouwbaar draaien zwaarder dan bit-voor-bit reproduceerbaar.
       - run: npm install --no-audit --no-fund
 
+      # De affiliate-sleutel stond als letterlijke string in het syncscript, in
+      # een publieke repo. Hij komt nu uit dit secret; ontbreekt het, dan stopt
+      # het script met exit 1 in plaats van een lege feed over de echte heen te
+      # schrijven. Zetten onder Settings → Secrets and variables → Actions.
       - name: Agenda synchroniseren
+        env:
+          CLUBTICKETS_API_KEY: ${{ secrets.CLUBTICKETS_API_KEY }}
         run: npm run sync-clubtickets
 
       # Alleen op de ochtendrun. De prijsgeschiedenis is een tijdreeks: drie

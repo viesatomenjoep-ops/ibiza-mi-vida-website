@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { Calendar, MapPin, Music } from 'lucide-react'
 import { format } from 'date-fns'
 import { nl, enUS, de, es, fr } from 'date-fns/locale'
+import { PosterImage } from '@/components/ui/PosterImage'
 import { getArtist, getArtistDates, getVenues, getArtistsWithUpcomingDates } from '@/lib/clubtickets'
 import { eventBasePath } from '@/lib/event-path'
 import { withDate } from '@/lib/event-date-param'
@@ -297,8 +298,12 @@ export default async function ArtistPage({ params }: Props) {
       )[locale]}`
     : ''
 
+  // Geen terugvalbeeld meer. Hier stond '/hi-ibiza-2026/FB_IMG_1779623220486.jpg'
+  // en dat bestand bestaat niet (404, ook live): een artiest zonder plaat kreeg
+  // dus een kapot beeld in plaats van geen beeld. Zonder plaat begint de pagina
+  // gewoon bij de titel.
   const rawHeaderImg = futureDates[0]?.eventCover || futureDates[0]?.venueCover || artist.image;
-  const headerImage = rawHeaderImg && rawHeaderImg.trim() ? rawHeaderImg : '/hi-ibiza-2026/FB_IMG_1779623220486.jpg';
+  const headerImage = rawHeaderImg && rawHeaderImg.trim() ? rawHeaderImg.trim() : '';
   const spotifyDetails = getSpotifyEmbedDetails(artist.slug);
 
   // Achtergrond in Pantone Exuberant Orange, in de diepere vlakvariant. Was
@@ -340,15 +345,32 @@ export default async function ArtistPage({ params }: Props) {
           egale sectieachtergrond. Altijd leesbaar, ongeacht wat er op de
           plaat staat. */}
       <section className="mt-[var(--nav-h)]">
-        <div className="relative h-[300px] overflow-hidden rounded-b-[36px] bg-black md:h-[420px]">
-          <Image
-            src={headerImage}
-            alt={artist.name}
-            fill
-            priority
-            className="object-cover object-center"
-          />
-        </div>
+        {/* ── Waarom deze plaat niet meer schermvullend is ──────────────────
+            Hier stond een band van 100vw bij 300/420px met `fill` +
+            `object-cover`. De flyers uit de ClubTickets-feed zijn klein: de
+            NYE-plaat van Lío is 896x256, en andere covers lopen van 366 tot
+            1600 pixels breed. Next' optimalisatie schaalt nooit op -- een
+            verzoek om w=1920 of w=3840 levert op die bron letterlijk 896
+            pixels terug (gemeten) -- dus de browser rekte 896 pixels uit over
+            1920 CSS-pixels, en op een retinascherm over 3840. Dát is de
+            onscherpte die gemeld is, en geen instelling lost hem op: die
+            pixels bestaan niet.
+
+            Nu is dit dezelfde <PosterImage> als de hero op de eventpagina,
+            met dezelfde wikkel: de plaat bepaalt haar eigen maat en wordt dus
+            nooit groter getekend dan ze is. `max-h` is er voor de vierkante en
+            staande flyers; `max-w-full` schaalt op mobiel juist omláág, en
+            omlaag schalen is altijd scherp. */}
+        {headerImage && (
+          <div className="mx-auto w-fit max-w-full overflow-hidden rounded-b-[36px] bg-black md:max-w-[880px] md:rounded-[36px]">
+            <PosterImage
+              src={headerImage}
+              alt={artist.name}
+              priority
+              className="block h-auto max-h-[min(62vh,460px)] w-auto max-w-full"
+            />
+          </div>
+        )}
 
         <div className="mx-auto max-w-3xl px-4 pt-7 text-center md:pt-9">
           {artist.venueName && artist.venueSlug ? (
@@ -418,7 +440,10 @@ export default async function ArtistPage({ params }: Props) {
                 >
                   <div className="w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-xl overflow-hidden bg-ibiza-mint relative flex items-center justify-center">
                     {date.eventCover ? (
-                      <Image src={date.eventCover || ''} alt={date.name || 'Event'} fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
+                      // `sizes` ontbrak, en zonder die hint neemt next/image
+                      // 100vw aan: voor dit vakje van 64/80 pixels vroeg de
+                      // browser een bestand van 3840 breed op.
+                      <Image src={date.eventCover || ''} alt={date.name || 'Event'} fill sizes="80px" className="object-cover group-hover:scale-110 transition-transform duration-500" />
                     ) : (
                       <Music className="text-ibiza-green opacity-50" size={32} />
                     )}

@@ -128,7 +128,11 @@ const VENUE_I18N: Record<string, VenueLabels> = {
 export function VenueDetailPage({ club, allDates, locale, basePath }: VenueDetailPageProps) {
   const T = VENUE_I18N[locale] || VENUE_I18N.en;
   const bcp = BCP[locale] || 'en-GB';
-  const imageUrl = club.cover || club.picture || '/hi-ibiza-2026/FB_IMG_1779623220486.jpg';
+  // Geen terugvalbestand: '/hi-ibiza-2026/FB_IMG_1779623220486.jpg' stond hier
+  // als laatste optie en bestaat niet (404, ook live). Een venue zonder foto
+  // kreeg dus een kapot beeld in plaats van de neutrale ondergrond die de
+  // sectie al meebrengt.
+  const imageUrl = club.cover || club.picture || '';
 
   const cleanDescription = club.description
     ? cleanHtml(club.description)
@@ -252,14 +256,16 @@ export function VenueDetailPage({ club, allDates, locale, basePath }: VenueDetai
           vaal uitzag. De foto hoort de foto te zijn; leesbaarheid van de titel
           regelt het verloop hieronder, dat alleen onderin zit. */}
       <section className="relative mt-[var(--nav-h)] h-[340px] md:h-[400px] rounded-b-[36px] overflow-hidden bg-neutral-900 flex items-end">
-        <Image
-          src={imageUrl}
-          alt={club.name}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
+        {imageUrl && (
+          <Image
+            src={imageUrl}
+            alt={club.name}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+        )}
         {/* Alleen onderin, en zwart in plaats van groen: genoeg contrast voor de
             titel zonder de bovenste helft van het beeld te dempen. */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent z-10" />
@@ -346,7 +352,9 @@ export function VenueDetailPage({ club, allDates, locale, basePath }: VenueDetai
                 <Link href={`/${locale}/${basePath}/${club.slug}/${party.slug}`} key={i} className="flex-none w-[260px] md:w-[280px] bg-white rounded-3xl overflow-hidden border border-black/5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group snap-start">
                   <div className="h-[230px] relative bg-gradient-to-br from-ibiza-mint to-ibiza-blue overflow-hidden">
                     {party.cover ? (
-                      <Image src={party.cover} alt={party.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
+                      // Zonder `sizes` neemt next/image 100vw aan; deze kaart
+                      // is 260/280 breed, dus dat vroeg een bestand van 3840.
+                      <Image src={party.cover} alt={party.name} fill sizes="(max-width: 768px) 260px, 280px" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-500 text-xs font-semibold text-center p-4">
                         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-1"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>

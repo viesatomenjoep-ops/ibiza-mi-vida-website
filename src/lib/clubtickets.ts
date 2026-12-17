@@ -3,8 +3,29 @@ import { ibizaTonight } from './date-label';
 import { fixImageCase, isBlankCover } from './blank-covers';
 import { LOCALES } from './seo';
 
-export const API_KEY = '80aac9f0b1a44b63060b083f3813271a';
-export const BASE_URL = `https://affiliates.clubtickets.com/api/affiliate/${API_KEY}/get`;
+/**
+ * De ClubTickets-affiliate-API, als functie en niet als constante.
+ *
+ * De sleutel stond hier als letterlijke string in een publieke repo, en
+ * daarmee ook in `scripts/sync-clubtickets.mjs` en in een dood tweede
+ * syncscript. Hij komt nu uit `CLUBTICKETS_API_KEY` (Vercel + GitHub Actions);
+ * zie `.env.example`.
+ *
+ * Waarom een functie en geen `export const BASE_URL`: dit bestand wordt ook
+ * door clientcomponenten geïmporteerd (voor de types en de losse helpers).
+ * Een template-string op moduleniveau zou in de clientbundel verdampen tot
+ * `.../undefined/get` — een URL die er echt uitziet en nooit werkt. Als
+ * functie valt er niets te verdampen: zonder sleutel komt er `null` uit, en
+ * dat is een stand die de aanroeper moet afhandelen.
+ *
+ * `NEXT_PUBLIC_` staat er bewust NIET voor. Deze sleutel hoort nooit in de
+ * browser; alles wat hem gebruikt draait server-side.
+ */
+export function affiliateApiUrl(path = ''): string | null {
+  const key = process.env.CLUBTICKETS_API_KEY;
+  if (!key) return null;
+  return `https://affiliates.clubtickets.com/api/affiliate/${key}/get${path}`;
+}
 
 // Afgeleid van de sitetalen, niet los daarvan: de bestanden waar dit tegen
 // controleert (clubtickets_{nl,en,de,es,fr}.json) genereren we zelf, één per
@@ -36,7 +57,7 @@ export interface CTVenueEvent {
   name: string;
   slug: string;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   description?: string;
   requirements?: string;
   startAt?: string;
@@ -63,7 +84,7 @@ export interface CTVenue {
   type: CTType;
   activeEvents: number;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   events: CTVenueEvent[];
 }
 
@@ -102,13 +123,13 @@ export interface CTEvent {
   cover: string;
   whitelogo: string;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   venue: {
     id: number;
     name: string;
     slug: string;
     affLink: string;
-    apiEndpoint: string;
+    apiEndpoint?: string;
   };
   type: CTType;
   dates: CTEventDate[];

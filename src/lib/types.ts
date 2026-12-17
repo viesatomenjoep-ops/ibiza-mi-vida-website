@@ -9,7 +9,7 @@ export interface CTVenueEvent {
   name: string;
   slug: string;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   description?: string;
   requirements?: string;
   startAt?: string;
@@ -36,7 +36,7 @@ export interface CTVenue {
   type: CTType;
   activeEvents: number;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   events: CTVenueEvent[];
 }
 
@@ -74,13 +74,13 @@ export interface CTEvent {
   cover: string;
   whitelogo: string;
   affLink: string;
-  apiEndpoint: string;
+  apiEndpoint?: string;
   venue: {
     id: number;
     name: string;
     slug: string;
     affLink: string;
-    apiEndpoint: string;
+    apiEndpoint?: string;
   };
   type: CTType;
   dates: CTEventDate[];

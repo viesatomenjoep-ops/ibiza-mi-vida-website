@@ -1,4 +1,3 @@
-import { optImg } from '@/lib/img'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, ArrowLeft, Check, Info, Camera, HelpCircle, Ticket, Clock, Music, Sparkles, Navigation, AlertCircle, Utensils, Anchor, Waves } from 'lucide-react'
@@ -12,6 +11,7 @@ import { EventDatePicker, PickerLabels } from './EventDatePicker'
 import { ibizaTonight } from '@/lib/date-label'
 import { VenueLocationMap } from '@/components/ui/VenueLocationMap'
 import { BackButton } from '@/components/ui/BackButton'
+import { PosterImage } from '@/components/ui/PosterImage'
 import { ScrollCue } from '@/components/ui/ScrollCue'
 import { stripHtml } from '@/lib/html-utils'
 import { parseCTDescription } from '@/lib/ct-description'
@@ -430,32 +430,24 @@ export function EventDetailPage({ club, eventDates, eventSlug, locale, basePath,
             reden dat hier eerder een vaste verhouding stond, en dat hoeft niet
             als de wikkel zich naar het beeld voegt in plaats van andersom. */}
         <div className="mx-auto w-fit max-w-full overflow-hidden rounded-b-[28px] bg-neutral-100 md:max-w-[880px] md:rounded-[28px]">
-          {eventCover && (
-            /* eslint-disable-next-line @next/next/no-img-element -- next/image
-               vraagt om vaste afmetingen of `fill`; hier is de hele bedoeling
-               juist dat het beeld zijn eigen hoogte bepaalt. */
-            <img
-              /* Stond hier als kale partner-URL: geen formaatconversie, geen
-                 breedtebegrenzing, geen srcset. Een bron van 300x300 werd dus
-                 uitgerekt naar 880 pixels breed — dát is de onscherpte die
-                 gemeld is — en een grote bron werd in volle resolutie geladen
-                 voor een vak van hooguit 880. optImg() haalt hem door dezelfde
-                 optimalisatie als de rest van de site. */
-              src={optImg(eventCover, 880, 82)}
-              srcSet={[560, 880, 1200].map(w => `${optImg(eventCover, w, 82)} ${w}w`).join(', ')}
-              sizes="(max-width: 768px) 100vw, 880px"
-              alt={eventName}
-              // De hero staat boven de vouw, dus geen lazy loading.
-              loading="eager"
-              decoding="async"
-              /* De hoogtegrens is er voor de vierkante flyers. Zonder grens
-                 werd een vierkant logo 880 bij 880: een volledig scherm met
-                 één wordmark erop, waarna de bezoeker moet scrollen om te
-                 zien wélk event dit is. `w-auto` erbij zodat het beeld zijn
-                 verhouding houdt wanneer de hoogte de begrenzing wordt. */
-              className="block h-auto max-h-[min(68vh,520px)] w-auto max-w-full"
-            />
-          )}
+          {/* Stond hier als kale <img> met een `srcset` van 560/880/1200 op
+              kwaliteit 82. Die descriptors beloofden breedtes die het bestand
+              niet had — de optimalisatie geeft nooit meer pixels dan de bron —
+              en de browser leidt zijn lay-outbreedte uit die belofte af. Zie
+              <PosterImage> voor het hele verhaal; die component is nu de enige
+              plek waar een eventplaat op formaat wordt gezet, zodat de
+              eventpagina en de artiestpagina niet uit elkaar kunnen lopen. */}
+          <PosterImage
+            src={eventCover}
+            alt={eventName}
+            priority
+            /* De hoogtegrens is er voor de vierkante flyers. Zonder grens
+               werd een vierkant logo 880 bij 880: een volledig scherm met
+               één wordmark erop, waarna de bezoeker moet scrollen om te
+               zien wélk event dit is. `w-auto` erbij zodat het beeld zijn
+               verhouding houdt wanneer de hoogte de begrenzing wordt. */
+            className="block h-auto max-h-[min(68vh,520px)] w-auto max-w-full"
+          />
         </div>
 
         {/* ── Titel en locatie, ONDER het beeld ────────────────────────────
@@ -703,9 +695,18 @@ export function EventDetailPage({ club, eventDates, eventSlug, locale, basePath,
               <h2 className="mb-5 flex items-center gap-2 font-serif text-2xl font-black text-black md:text-3xl">
                 <Camera size={24} className="text-ibiza-green" /> {T.galleryTitle}
               </h2>
+              {/* Alle tegels even groot. De eerste was `col-span-2 row-span-2`
+                  met een 16/10-verhouding, en dat is precies de tegel die de
+                  eventplaat krijgt: gemeten 805 CSS-pixels breed, gevoed door
+                  een flyer die er 366 of 896 heeft. Dus uitgerekt (2,2x) én
+                  bijgesneden — op een flyer snijdt `object-cover` de tekst af
+                  waar de hele plaat om draait. Een tegel van 395 blijft onder
+                  elke bronbreedte in de feed, dus elke tegel schaalt omlaag.
+                  De `sizes` klopte ook niet: hij zei 50vw/33vw terwijl die
+                  eerste tegel twee derde van de rij besloeg. */}
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4">
                 {gallery.map((src, i) => (
-                  <div key={i} className={`relative overflow-hidden rounded-2xl bg-neutral-100 ${i === 0 ? 'col-span-2 aspect-[16/10] md:col-span-2 md:row-span-2' : 'aspect-[4/3]'}`}>
+                  <div key={i} className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-100">
                     <Image src={src} alt={`${eventName} ${i + 1}`} fill sizes="(max-width: 768px) 50vw, 33vw" className="object-cover transition-transform duration-700 hover:scale-105" />
                   </div>
                 ))}
